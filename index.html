@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BURN — 운동 타이머</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --accent: #e8ff47;
+    --accent-dim: rgba(232,255,71,0.12);
+    --team: #ff6b6b;
+    --team-dim: rgba(255,107,107,0.12);
+    --personal: #47c8ff;
+    --personal-dim: rgba(71,200,255,0.12);
+    --rest: #9b7fff;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --r: 16px; --r-sm: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  /* ══════════════════════════════════
+     LANDING PAGE
+  ══════════════════════════════════ */
+  #landing {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #landing-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .landing-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* 브랜드 */
+  .brand-mark {
+    font-family: var(--font-display);
+    font-size: clamp(13px, 3vw, 15px);
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.7;
+    margin-bottom: 20px;
+  }
+
+  .landing-title {
+    font-family: var(--font-display);
+    font-size: clamp(52px, 14vw, 96px);
+    font-weight: 700;
+    letter-spacing: -4px;
+    line-height: 0.9;
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .landing-title em {
+    font-style: normal;
+    color: var(--accent);
+    display: block;
+  }
+
+  .landing-subtitle {
+    font-size: clamp(15px, 3.5vw, 18px);
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 56px;
+    font-weight: 400;
+  }
+
+  /* 모드 카드 */
+  .landing-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    margin-bottom: 28px;
+  }
+
+  .landing-card {
+    position: relative;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem 1.5rem 1.75rem;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.25s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .landing-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .landing-card.team::before { background: var(--team-dim); }
+  .landing-card.personal::before { background: var(--personal-dim); }
+  .landing-card:hover { transform: translateY(-2px); }
+  .landing-card.team:hover { border-color: var(--team); }
+  .landing-card.personal:hover { border-color: var(--personal); }
+  .landing-card.team:hover::before { opacity: 1; }
+  .landing-card.personal:hover::before { opacity: 1; }
+
+  /* 선택 시 강조 */
+  .landing-card.selected.team { border-color: var(--team); }
+  .landing-card.selected.personal { border-color: var(--personal); }
+  .landing-card.selected::before { opacity: 1; }
+
+  .lc-icon {
+    font-size: 36px;
+    line-height: 1;
+  }
+  .lc-name {
+    font-family: var(--font-display);
+    font-size: clamp(18px, 4vw, 22px);
+    font-weight: 700;
+  }
+  .landing-card.team .lc-name { color: var(--team); }
+  .landing-card.personal .lc-name { color: var(--personal); }
+  .lc-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .lc-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+    margin-top: 4px;
+    width: fit-content;
+  }
+  .landing-card.team .lc-tag { background: var(--team-dim); color: var(--team); }
+  .landing-card.personal .lc-tag { background: var(--personal-dim); color: var(--personal); }
+
+  /* 선택 체크 */
+  .lc-check {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+    background: var(--surface2);
+  }
+  .landing-card.selected.team .lc-check { background: var(--team); border-color: var(--team); color: #fff; }
+  .landing-card.selected.personal .lc-check { background: var(--personal); border-color: var(--personal); color: #fff; }
+
+  /* 시작 버튼 */
+  .landing-cta {
+    width: 100%;
+    padding: 18px;
+    border-radius: 100px;
+    border: 1.5px dashed rgba(255,255,255,0.15);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    cursor: not-allowed;
+    transition: transform 0.15s, opacity 0.2s, background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .landing-cta.ready {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    pointer-events: all;
+  }
+  .landing-cta.ready:hover { transform: scale(1.02); }
+  .landing-cta.ready:active { transform: scale(0.98); }
+
+  /* 비활성 상태 안내 문구 */
+  .cta-hint {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+    min-height: 18px;
+    transition: opacity 0.2s;
+  }
+  .cta-hint.hidden { opacity: 0; }
+
+  .landing-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  /* 이름 입력 */
+  .name-input-row {
+    width: 100%;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .name-input-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    padding-left: 2px;
+  }
+  .name-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: var(--font-body);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--accent); }
+  .name-input::placeholder { color: var(--muted); }
+
+  /* 순위표 */
+  .leaderboard {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.25rem;
+    margin-top: 28px;
+  }
+  .lb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .lb-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lb-clear {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .lb-clear:hover { color: var(--text); }
+  .lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--surface2);
+  }
+  .lb-row.me { background: var(--accent-dim); border: 1px solid rgba(232,255,71,0.3); }
+  .lb-rank {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    width: 22px;
+    text-align: center;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .lb-row:nth-child(1) .lb-rank { color: #ffd700; }
+  .lb-row:nth-child(2) .lb-rank { color: #c0c0c0; }
+  .lb-row:nth-child(3) .lb-rank { color: #cd7f32; }
+  .lb-name {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lb-mode-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .lb-mode-tag.team { background: var(--team-dim); color: var(--team); }
+  .lb-mode-tag.personal { background: var(--personal-dim); color: var(--personal); }
+  .lb-time {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    min-width: 48px;
+    text-align: right;
+  }
+  .lb-empty {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 1.5rem 0;
+  }
+
+  /* ══════════════════════════════════
+     SETUP PAGE (설정 + 타이머)
+  ══════════════════════════════════ */
+  #setup-page {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+  }
+  #setup-page.active { display: flex; }
+
+  .setup-header {
+    width: 100%;
+    max-width: 680px;
+    padding: 1.5rem 1.5rem 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .back-to-home {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--muted);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 6px 14px;
+    cursor: pointer; transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .back-to-home:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .setup-header-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .setup-mode-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; letter-spacing: 0.04em; margin-left: auto;
+  }
+  .setup-mode-badge.team { background: var(--team-dim); color: var(--team); }
+  .setup-mode-badge.personal { background: var(--personal-dim); color: var(--personal); }
+
+  .setup-main {
+    width: 100%;
+    max-width: 680px;
+    padding: 1rem 1.5rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* TEAM STRIP */
+  .team-strip { display: flex; gap: 10px; padding: 10px 14px; background: var(--team-dim); border: 1px solid rgba(255,107,107,0.2); border-radius: var(--r-sm); font-size: 13px; color: var(--team); align-items: center; flex-wrap: wrap; }
+  .team-strip span { color: var(--muted); font-size: 12px; }
+
+  /* PERSONAL SETTINGS */
+  .settings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem; display: none; flex-direction: column; gap: 14px; }
+  .settings-panel.visible { display: flex; }
+  .settings-title { font-size: 13px; font-weight: 500; color: var(--personal); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .setting-label { font-size: 14px; color: var(--muted); flex: 1; }
+  .setting-controls { display: flex; align-items: center; gap: 10px; }
+  .num-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; line-height: 1; }
+  .num-btn:hover { background: rgba(255,255,255,0.1); }
+  .num-val { font-family: var(--font-display); font-size: 16px; font-weight: 700; min-width: 52px; text-align: center; color: var(--text); }
+  .sets-row { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sets-label { font-size: 13px; color: var(--muted); }
+  .sets-val { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--personal); }
+
+  /* SPORT SELECT */
+  .sport-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem; }
+  .sport-panel-title { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .sport-panel-title span { color: var(--text); }
+  .sport-categories { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .cat-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .cat-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+  .cat-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .sport-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sport-card { background: var(--surface2); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 10px; cursor: pointer; transition: all 0.18s; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .sport-card:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.04); }
+  .sport-card.active { border-color: var(--accent); background: var(--accent-dim); }
+  .sport-emoji { font-size: 26px; line-height: 1; }
+  .sport-name { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.2; }
+  .sport-kcal { font-size: 11px; color: var(--muted); }
+  .sport-card.active .sport-kcal { color: var(--accent); opacity: 0.8; }
+  .sport-card.active .sport-name { color: var(--accent); }
+  .weight-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .weight-label { font-size: 13px; color: var(--muted); flex: 1; }
+  .weight-input { width: 80px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; color: var(--text); font-size: 15px; font-family: var(--font-display); font-weight: 700; text-align: center; outline: none; }
+  .weight-input:focus { border-color: var(--accent); }
+  .weight-unit { font-size: 13px; color: var(--muted); }
+
+  /* CALORIE */
+  .cal-bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; width: 100%; }
+  .cal-bar-fg { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ffb347, #ff6b35); transition: width 0.8s ease; width: 0%; }
+  .cal-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; width: 100%; }
+
+  /* TIMER CARD */
+  .timer-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.5rem; position: relative; }
+  .phase-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: color 0.3s; }
+  .phase-label.work { color: var(--accent); }
+  .phase-label.rest { color: var(--rest); }
+
+  /* 전체화면 타이머 */
+  body.timer-fullscreen { overflow: hidden; }
+  body.timer-fullscreen #setup-page { overflow: hidden; }
+  body.timer-fullscreen .setup-header,
+  body.timer-fullscreen .setup-main > *:not(.timer-card) { display: none !important; }
+  body.timer-fullscreen .setup-main { padding: 0; max-width: 100%; }
+  body.timer-fullscreen .timer-card {
+    position: fixed; inset: 0; z-index: 50;
+    border-radius: 0; border: none;
+    background: var(--bg);
+    padding: 2.5rem 2rem;
+    justify-content: center;
+    gap: 2.5rem;
+  }
+  body.timer-fullscreen .ring-wrap { width: min(70vw, 320px); height: min(70vw, 320px); }
+  body.timer-fullscreen .ring-svg { width: 100%; height: 100%; }
+  body.timer-fullscreen .timer-display { font-size: clamp(52px, 14vw, 88px); }
+  body.timer-fullscreen .round-num { font-size: clamp(22px, 5vw, 32px); }
+  body.timer-fullscreen .round-lbl { font-size: 13px; }
+  body.timer-fullscreen .round-info { gap: 2rem; }
+  body.timer-fullscreen .btn-main { width: 88px; height: 88px; font-size: 32px; }
+  body.timer-fullscreen .btn-side { width: 60px; height: 60px; font-size: 22px; }
+  body.timer-fullscreen .phase-label { font-size: 13px; letter-spacing: 0.16em; }
+  body.timer-fullscreen .set-dot { width: 36px; height: 7px; }
+  body.timer-fullscreen .idle-msg { font-size: 16px; }
+  body.timer-fullscreen #back-btn { display: flex !important; }
+
+  #back-btn {
+    display: none;
+    position: absolute;
+    top: 1.25rem; left: 1.25rem;
+    align-items: center; gap: 7px;
+    font-size: 13px; color: var(--muted);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 7px 14px;
+    cursor: pointer; transition: color 0.15s, border-color 0.15s; z-index: 10;
+  }
+  #back-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .ring-wrap { position: relative; width: 220px; height: 220px; }
+  .ring-svg { width: 220px; height: 220px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 8; }
+  .ring-fg { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 0; transition: stroke-dashoffset 0.5s linear, stroke 0.4s; }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .timer-display { font-family: var(--font-display); font-size: 58px; font-weight: 700; letter-spacing: -3px; line-height: 1; transition: color 0.3s; }
+  .timer-display.work { color: var(--accent); }
+  .timer-display.rest { color: var(--rest); }
+  .timer-display.idle { color: var(--text); }
+  .timer-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .ring-sport-name { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.03em; }
+  .round-info { display: flex; gap: 1.2rem; text-align: center; }
+  .round-item { display: flex; flex-direction: column; gap: 4px; }
+  .round-num { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+  .round-lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+  .controls { display: flex; gap: 12px; align-items: center; }
+  .btn-main { width: 72px; height: 72px; border-radius: 50%; border: none; background: var(--accent); color: var(--bg); font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
+  .btn-main:hover { transform: scale(1.06); }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-main.rest-mode { background: var(--rest); }
+  .btn-side { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, color 0.15s; }
+  .btn-side:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+  .sets-progress { width: 100%; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .set-dot { width: 28px; height: 6px; border-radius: 3px; background: var(--surface2); transition: background 0.3s; }
+  .set-dot.done { background: var(--accent); }
+  .set-dot.current { background: rgba(232,255,71,0.4); }
+  .idle-msg { font-size: 14px; color: var(--muted); text-align: center; padding: 0.5rem 0; }
+
+  /* 세트 종료 / 운동 종료 버튼 */
+  .btn-end-set {
+    padding: 10px 28px;
+    border-radius: 100px;
+    border: 1.5px solid var(--team);
+    background: transparent;
+    color: var(--team);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
+    letter-spacing: 0.02em;
+  }
+  .btn-end-set:hover { background: var(--team-dim); transform: scale(1.03); }
+  .btn-end-set:active { transform: scale(0.97); }
+  .btn-end-set.finish-mode {
+    border-color: #ff4444;
+    color: #ff4444;
+  }
+  .btn-end-set.finish-mode:hover { background: rgba(255,68,68,0.12); }
+
+  body.timer-fullscreen .btn-end-set { font-size: 15px; padding: 12px 36px; }
+
+  /* ══ POPUP ══ */
+  .popup-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 1rem; opacity: 0; transition: opacity 0.3s ease; }
+  .popup-overlay.visible { display: flex; }
+  .popup-overlay.show { opacity: 1; }
+  .complete-card { background: var(--surface); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 1.75rem; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; transform: translateY(24px) scale(0.97); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); scrollbar-width: none; }
+  .complete-card::-webkit-scrollbar { display: none; }
+  .popup-overlay.show .complete-card { transform: translateY(0) scale(1); }
+  .complete-header { display: flex; align-items: center; gap: 14px; }
+  .complete-icon { font-size: 42px; line-height: 1; }
+  .complete-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--accent); }
+  .complete-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat-box { background: var(--surface2); border-radius: var(--r-sm); padding: 12px 8px; text-align: center; }
+  .stat-val { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* NUTRIENT */
+  .nutrient-report { background: var(--surface2); border-radius: var(--r); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+  .nutrient-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .nutrient-title span:first-child { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--text); }
+  .nutrient-timing { font-size: 11px; padding: 3px 10px; border-radius: 20px; background: rgba(232,255,71,0.1); color: var(--accent); font-weight: 500; }
+  .nutrient-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nutrient-card { background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+  .nutrient-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+  .nutrient-card.protein::before { background: linear-gradient(90deg,#ff6b6b,#ff8e53); }
+  .nutrient-card.carb::before { background: linear-gradient(90deg,#e8ff47,#ffb347); }
+  .nutrient-card.electrolyte::before { background: linear-gradient(90deg,#47c8ff,#9b7fff); }
+  .nutrient-card.vitamin::before { background: linear-gradient(90deg,#56e39f,#47c8ff); }
+  .nutrient-card-icon { font-size: 22px; margin-bottom: 6px; }
+  .nutrient-card-name { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .nutrient-card-amount { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); line-height: 1; }
+  .nutrient-card-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nutrient-card-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .nutrient-card-bar-fg { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .protein .nutrient-card-bar-fg { background: linear-gradient(90deg,#ff6b6b,#ff8e53); }
+  .carb .nutrient-card-bar-fg { background: linear-gradient(90deg,#e8ff47,#ffb347); }
+  .electrolyte .nutrient-card-bar-fg { background: linear-gradient(90deg,#47c8ff,#9b7fff); }
+  .vitamin .nutrient-card-bar-fg { background: linear-gradient(90deg,#56e39f,#47c8ff); }
+  .nutrient-card-reason { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .nutrient-foods { display: flex; flex-direction: column; gap: 6px; }
+  .foods-title { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2px; }
+  .food-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .food-tag { font-size: 12px; padding: 5px 12px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .water-section { display: flex; align-items: center; gap: 14px; padding: 12px; background: rgba(71,200,255,0.06); border: 1px solid rgba(71,200,255,0.15); border-radius: 10px; }
+  .water-icon { font-size: 28px; flex-shrink: 0; }
+  .water-info { min-width: 80px; }
+  .water-title { font-size: 12px; color: var(--muted); }
+  .water-amount { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: #47c8ff; }
+  .water-bar-wrap { flex: 1; }
+  .water-bar-bg { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .water-bar-fg { height: 100%; border-radius: 3px; background: linear-gradient(90deg,#47c8ff,#9b7fff); transition: width 1s ease; }
+  .btn-restart { padding: 13px 32px; border-radius: 100px; border: none; background: var(--accent); color: var(--bg); font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; transition: transform 0.15s; align-self: center; }
+  .btn-restart:hover { transform: scale(1.04); }
+
+  @keyframes glow-pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(232,255,71,0); }
+    50% { box-shadow: 0 0 24px 4px rgba(232,255,71,0.18); }
+  }
+  .btn-main.running { animation: glow-pulse 2s infinite; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .landing-inner > * { animation: fadeUp 0.6s ease both; }
+  .brand-mark       { animation-delay: 0s; }
+  .landing-title    { animation-delay: 0.08s; }
+  .landing-subtitle { animation-delay: 0.16s; }
+  .landing-cards    { animation-delay: 0.24s; }
+  .landing-cta      { animation-delay: 0.32s; }
+  .landing-hint     { animation-delay: 0.38s; }
+
+  @media (max-width: 480px) {
+    .landing-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sport-grid { grid-template-columns: repeat(2, 1fr); }
+    .round-info { gap: 1.2rem; }
+    .lc-name { font-size: 16px; }
+    .lc-desc { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LANDING ══════════════════════════════════════ -->
+<div id="landing">
+  <canvas id="landing-canvas"></canvas>
+  <div class="landing-inner">
+    <div class="brand-mark">🔥 BURN</div>
+
+    <h1 class="landing-title">
+      운동<em>타이머</em>
+    </h1>
+
+    <p class="landing-subtitle">
+      팀 운동과 개인 운동을 위한<br>인터벌 트레이닝 타이머
+    </p>
+
+    <div class="name-input-row">
+      <div class="name-input-label">👤 이름을 입력하세요</div>
+      <input type="text" class="name-input" id="user-name-input" placeholder="예: 홍길동" maxlength="12" oninput="onNameInput()">
+    </div>
+
+    <div class="landing-cards">
+      <div class="landing-card team" id="lc-team" onclick="selectLandingMode('team')">
+        <div class="lc-check" id="lc-check-team">✓</div>
+        <div class="lc-icon">🏋️</div>
+        <div class="lc-name">단체 운동</div>
+        <div class="lc-desc">정해진 인터벌로<br>다 함께 운동해요</div>
+        <div class="lc-tag">5분 운동 · 1분 휴식</div>
+      </div>
+      <div class="landing-card personal" id="lc-personal" onclick="selectLandingMode('personal')">
+        <div class="lc-check" id="lc-check-personal">✓</div>
+        <div class="lc-icon">🎯</div>
+        <div class="lc-name">개인 운동</div>
+        <div class="lc-desc">운동/휴식 시간을<br>직접 설정해요</div>
+        <div class="lc-tag">자유 설정</div>
+      </div>
+    </div>
+
+    <button class="landing-cta" id="landing-cta" onclick="goToSetup()">
+      이름과 모드를 선택해 주세요
+    </button>
+    <div class="cta-hint" id="cta-hint">이름 입력 후 운동 모드를 선택하면 시작할 수 있어요</div>
+
+    <div class="landing-hint">종목 선택 · 칼로리 계산 · 영양소 리포트 제공</div>
+
+    <!-- 순위표 -->
+    <div class="leaderboard">
+      <div class="lb-header">
+        <div class="lb-title">🏆 운동 시간 순위</div>
+        <button class="lb-clear" onclick="clearLeaderboard()">전체 초기화</button>
+      </div>
+      <div class="lb-list" id="lb-list">
+        <div class="lb-empty">아직 기록이 없어요.<br>운동을 완료하면 순위에 등록돼요!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETUP PAGE ═══════════════════════════════════ -->
+<div id="setup-page">
+
+  <div class="setup-header">
+    <button class="back-to-home" onclick="goToLanding()">← 처음으로</button>
+    <div class="setup-header-title">운동 설정</div>
+    <div class="setup-mode-badge" id="setup-mode-badge">팀</div>
+  </div>
+
+  <div class="setup-main">
+
+    <!-- TEAM STRIP -->
+    <div class="team-strip" id="team-strip">
+      <span>🔥</span>
+      <div>팀 모드: <strong>5분 운동</strong> → <strong>1분 휴식</strong> 반복</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+        <span>세트 수</span>
+        <button class="num-btn" onclick="adjSets(-1)">−</button>
+        <span class="num-val" id="team-sets-val" style="min-width:28px">5</span>
+        <button class="num-btn" onclick="adjSets(1)">+</button>
+      </div>
+    </div>
+
+    <!-- PERSONAL SETTINGS -->
+    <div class="settings-panel" id="personal-settings">
+      <div class="settings-title">⚙ 개인 설정</div>
+      <div class="setting-row">
+        <div class="setting-label">운동 시간</div>
+        <div class="setting-controls">
+          <button class="num-btn" onclick="adjTime('work',-10)">−</button>
+          <span class="num-val" id="work-val">3:00</span>
+          <button class="num-btn" onclick="adjTime('work',10)">+</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">휴식 시간</div>
+        <div class="setting-controls">
+          <button class="num-btn" onclick="adjTime('rest',-10)">−</button>
+          <span class="num-val" id="rest-val">1:00</span>
+          <button class="num-btn" onclick="adjTime('rest',10)">+</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">세트 수</div>
+        <div class="setting-controls">
+          <button class="num-btn" onclick="adjSets(-1)">−</button>
+          <span class="num-val" id="personal-sets-val">5</span>
+          <button class="num-btn" onclick="adjSets(1)">+</button>
+        </div>
+      </div>
+      <div class="sets-row">
+        <span class="sets-label">총 운동 시간:</span>
+        <span class="sets-val" id="total-time-preview">20분</span>
+      </div>
+    </div>
+
+    <!-- SPORT SELECT -->
+    <div class="sport-panel">
+      <div class="sport-panel-title">🥊 운동 종목 선택 <span id="selected-sport-name" style="font-size:13px;font-weight:600;color:var(--accent)"></span></div>
+      <div class="sport-categories" id="cat-btns">
+        <button class="cat-btn active" data-cat="all" onclick="filterCat('all',this)">전체</button>
+        <button class="cat-btn" data-cat="martial" onclick="filterCat('martial',this)">격투기</button>
+        <button class="cat-btn" data-cat="strength" onclick="filterCat('strength',this)">근력</button>
+        <button class="cat-btn" data-cat="cardio" onclick="filterCat('cardio',this)">유산소</button>
+      </div>
+      <div class="sport-grid" id="sport-grid"></div>
+      <div class="weight-row">
+        <div class="weight-label">내 몸무게 (칼로리 계산용)</div>
+        <input class="weight-input" type="number" id="body-weight" value="70" min="30" max="200" oninput="onWeightChange()">
+        <div class="weight-unit">kg</div>
+      </div>
+    </div>
+
+    <!-- TIMER CARD -->
+    <div class="timer-card" id="timer-card">
+      <button id="back-btn" onclick="exitFullscreen()">← 설정으로</button>
+      <div class="phase-label idle" id="phase-label">준비</div>
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 220 220">
+          <circle class="ring-bg" cx="110" cy="110" r="100"/>
+          <circle class="ring-fg" id="ring-fg" cx="110" cy="110" r="100" stroke="#e8ff47"/>
+        </svg>
+        <div class="ring-center">
+          <div class="timer-display idle" id="timer-display">00:00</div>
+          <div class="timer-sub" id="timer-sub">종목을 선택하고 시작하세요</div>
+          <div class="ring-sport-name" id="ring-sport-name"></div>
+        </div>
+      </div>
+      <div class="round-info">
+        <div class="round-item"><span class="round-num" id="cur-set">1</span><span class="round-lbl">현재 세트</span></div>
+        <div class="round-item"><span class="round-num" id="total-sets">5</span><span class="round-lbl">전체 세트</span></div>
+        <div class="round-item"><span class="round-num" id="elapsed-display">0:00</span><span class="round-lbl">경과 시간</span></div>
+        <div class="round-item"><span class="round-num" id="cal-live-val" style="color:#ffb347">0</span><span class="round-lbl">kcal 🔥</span></div>
+      </div>
+      <div style="width:100%;padding:0 0.25rem;display:flex;flex-direction:column;align-items:center;gap:5px">
+        <div class="cal-bar-bg"><div class="cal-bar-fg" id="cal-bar-fg"></div></div>
+        <div class="cal-bar-label"><span>0 kcal</span><span id="cal-goal-label">종목 선택 시 표시</span></div>
+      </div>
+      <div class="sets-progress" id="sets-progress"></div>
+      <div class="controls">
+        <button class="btn-side" onclick="resetTimer()" title="초기화">↩</button>
+        <button class="btn-main" id="btn-play" onclick="togglePlay()">▶</button>
+        <button class="btn-side" onclick="skipPhase()" title="다음 단계">⏭</button>
+      </div>
+      <button class="btn-end-set" id="btn-end-set" onclick="endSetEarly()" style="display:none">
+        <span id="btn-end-set-label">세트 종료</span>
+      </button>
+      <div class="idle-msg" id="idle-msg">종목을 선택하고 ▶ 버튼을 눌러 시작하세요</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ POPUP ════════════════════════════════════════ -->
+<div class="popup-overlay" id="popup-overlay">
+  <div class="complete-card" id="complete-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="complete-header">
+        <div class="complete-icon">🎉</div>
+        <div>
+          <div class="complete-title">운동 완료!</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px">오늘도 수고하셨어요 💪</div>
+        </div>
+      </div>
+      <button onclick="restartAll()" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+    </div>
+    <div class="complete-stats">
+      <div class="stat-box"><div class="stat-val" id="result-sets">5</div><div class="stat-lbl">완료 세트</div></div>
+      <div class="stat-box"><div class="stat-val" id="result-time">25분</div><div class="stat-lbl">총 운동시간</div></div>
+      <div class="stat-box"><div class="stat-val" id="result-kcal" style="color:#ffb347">0 kcal</div><div class="stat-lbl">소모 칼로리</div></div>
+    </div>
+    <div class="nutrient-report">
+      <div class="nutrient-title">
+        <span>💊 지금 바로 보충하세요</span>
+        <span class="nutrient-timing">운동 후 30분 이내 권장</span>
+      </div>
+      <div class="nutrient-grid" id="nutrient-grid"></div>
+      <div class="nutrient-foods" id="nutrient-foods"></div>
+      <div class="water-section">
+        <div class="water-icon">💧</div>
+        <div class="water-info"><div class="water-title">수분 보충</div><div class="water-amount" id="water-amount">500ml</div></div>
+        <div class="water-bar-wrap">
+          <div class="water-bar-bg"><div class="water-bar-fg" id="water-bar-fg" style="width:60%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">운동 중 손실 수분 보충</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="restartAll()">🔄 다시 시작</button>
+  </div>
+</div>
+
+<script>
+// ── LANDING CANVAS ANIMATION ─────────────────────────────────
+(function() {
+  const canvas = document.getElementById('landing-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, raf;
+  const particles = [];
+  const COLORS = [
+    'rgba(232,255,71,',
+    'rgba(255,107,107,',
+    'rgba(71,200,255,',
+    'rgba(155,127,255,',
+  ];
+  const TYPES = ['ring', 'dash', 'dot', 'pulse'];
+
+  function resize() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function randBetween(a, b) { return a + Math.random() * (b - a); }
+
+  // 클릭/터치 위치에서 한 번에 여러 파티클 폭발
+  function burst(x, y, count) {
+    for (let k = 0; k < count; k++) {
+      const type  = TYPES[Math.floor(Math.random() * TYPES.length)];
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const angle = randBetween(0, Math.PI * 2);
+      const speed = randBetween(0.8, 3.5);
+      const p = {
+        type, color,
+        x, y,
+        life: 0,
+        maxLife: randBetween(55, 130),
+        angle, speed,
+      };
+      if (type === 'ring') {
+        p.radius    = randBetween(2, 8);
+        p.maxRadius = randBetween(18, 52);
+        p.lineWidth = randBetween(1, 2.5);
+      } else if (type === 'dash') {
+        p.len   = randBetween(10, 28);
+        p.width = randBetween(1, 2.5);
+        p.vx    = Math.cos(angle) * speed;
+        p.vy    = Math.sin(angle) * speed;
+      } else if (type === 'dot') {
+        p.radius = randBetween(2, 5);
+        p.vx     = Math.cos(angle) * speed;
+        p.vy     = Math.sin(angle) * speed;
+      } else if (type === 'pulse') {
+        p.radius    = randBetween(2, 5);
+        p.maxRadius = randBetween(24, 60);
+        p.lineWidth = 1.5;
+      }
+      particles.push(p);
+    }
+  }
+
+  // 드래그 중 흔적
+  function trail(x, y) {
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    particles.push({
+      type: 'dot', color,
+      x, y,
+      life: 0, maxLife: randBetween(30, 60),
+      radius: randBetween(1.5, 3.5),
+      vx: randBetween(-0.4, 0.4),
+      vy: randBetween(-0.8, 0.2),
+      angle: 0, speed: 0,
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p   = particles[i];
+      const t   = p.life / p.maxLife;
+      const inv = 1 - t;
+      const alpha = t < 0.12 ? t / 0.12 : inv * inv;
+
+      ctx.save();
+
+      if (p.type === 'ring') {
+        const r = p.radius + (p.maxRadius - p.radius) * t;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = p.color + (alpha * 0.7) + ')';
+        ctx.lineWidth   = p.lineWidth * inv;
+        ctx.stroke();
+
+      } else if (p.type === 'dash') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(p.len * inv, 0);
+        ctx.strokeStyle = p.color + (alpha * 0.75) + ')';
+        ctx.lineWidth   = p.width;
+        ctx.lineCap     = 'round';
+        ctx.stroke();
+        p.x += p.vx; p.y += p.vy;
+        // 마찰
+        p.vx *= 0.96; p.vy *= 0.96;
+
+      } else if (p.type === 'dot') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(0.3, p.radius * inv), 0, Math.PI * 2);
+        ctx.fillStyle = p.color + (alpha * 0.65) + ')';
+        ctx.fill();
+        p.x += p.vx; p.y += p.vy;
+        p.vx *= 0.96; p.vy *= 0.96;
+
+      } else if (p.type === 'pulse') {
+        const r = p.radius + (p.maxRadius - p.radius) * t;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = p.color + (alpha * 0.5) + ')';
+        ctx.lineWidth   = p.lineWidth * inv;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 0.5, 0, Math.PI * 2);
+        ctx.strokeStyle = p.color + (alpha * 0.25) + ')';
+        ctx.lineWidth   = 1;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      p.life++;
+      if (p.life >= p.maxLife) particles.splice(i, 1);
+    }
+
+    if (particles.length > 120) particles.splice(0, particles.length - 120);
+    raf = requestAnimationFrame(draw);
+  }
+
+  // ── 이벤트 (캔버스는 pointer-events:none이므로 landing에서 수신) ──
+  const landing = document.getElementById('landing');
+  let isDown = false;
+  let lastTrail = 0;
+
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    if (e.touches) return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  landing.addEventListener('mousedown', e => {
+    isDown = true;
+    const {x, y} = getPos(e);
+    burst(x, y, 10);
+  });
+  landing.addEventListener('mouseup',   () => { isDown = false; });
+  landing.addEventListener('mouseleave',() => { isDown = false; });
+  landing.addEventListener('mousemove', e => {
+    if (!isDown) return;
+    const now = Date.now();
+    if (now - lastTrail < 30) return;
+    lastTrail = now;
+    const {x, y} = getPos(e);
+    trail(x, y);
+  });
+  landing.addEventListener('click', e => {
+    const {x, y} = getPos(e);
+    burst(x, y, 8);
+  });
+
+  // 터치
+  landing.addEventListener('touchstart', e => {
+    isDown = true;
+    const {x, y} = getPos(e);
+    burst(x, y, 10);
+  }, { passive: true });
+  landing.addEventListener('touchend',   () => { isDown = false; });
+  landing.addEventListener('touchmove',  e => {
+    const now = Date.now();
+    if (now - lastTrail < 30) return;
+    lastTrail = now;
+    const {x, y} = getPos(e);
+    trail(x, y);
+  }, { passive: true });
+
+  function start() {
+    // DOM 렌더 후 크기 측정을 위해 한 프레임 대기
+    requestAnimationFrame(() => {
+      resize();
+      if (!raf) raf = requestAnimationFrame(draw);
+    });
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = null;
+    particles.length = 0;
+    ctx.clearRect(0, 0, W, H);
+  }
+
+  window.addEventListener('resize', resize);
+  window._particleStart = start;
+  window._particleStop  = stop;
+  start();
+})();
+
+// ── NAVIGATION ───────────────────────────────────────────────
+const SPORTS = [
+  {id:'jiujitsu',name:'주짓수',emoji:'🥋',met:9.0,cat:'martial'},
+  {id:'judo',name:'유도',emoji:'🥋',met:10.0,cat:'martial'},
+  {id:'boxing',name:'복싱',emoji:'🥊',met:12.0,cat:'martial'},
+  {id:'muay',name:'무에타이',emoji:'🥊',met:12.5,cat:'martial'},
+  {id:'taekwondo',name:'태권도',emoji:'🦵',met:10.0,cat:'martial'},
+  {id:'karate',name:'가라테',emoji:'🥋',met:10.0,cat:'martial'},
+  {id:'mma',name:'MMA',emoji:'🤼',met:13.0,cat:'martial'},
+  {id:'wrestling',name:'레슬링',emoji:'🤼',met:9.0,cat:'martial'},
+  {id:'kendo',name:'검도',emoji:'⚔️',met:9.5,cat:'martial'},
+  {id:'hapkido',name:'합기도',emoji:'🥋',met:9.0,cat:'martial'},
+  {id:'squat',name:'스쿼트',emoji:'🏋️',met:5.0,cat:'strength'},
+  {id:'deadlift',name:'데드리프트',emoji:'🏋️',met:6.0,cat:'strength'},
+  {id:'pushup',name:'푸시업',emoji:'💪',met:5.5,cat:'strength'},
+  {id:'pullup',name:'풀업',emoji:'🧗',met:8.0,cat:'strength'},
+  {id:'burpee',name:'버피',emoji:'🔥',met:10.0,cat:'strength'},
+  {id:'running',name:'달리기',emoji:'🏃',met:10.0,cat:'cardio'},
+  {id:'jump',name:'줄넘기',emoji:'⚡',met:11.0,cat:'cardio'},
+  {id:'cycling',name:'사이클',emoji:'🚴',met:8.0,cat:'cardio'},
+  {id:'swimming',name:'수영',emoji:'🏊',met:9.0,cat:'cardio'},
+];
+
+let mode = 'team';
+let userName = '';
+let workSec = 300, restSec = 60, totalSets = 5;
+let curSet = 1, phase = 'idle';
+let remaining = 0, elapsed = 0, workElapsed = 0;
+let interval = null, running = false;
+let pWorkSec = 180, pRestSec = 60;
+let selectedSport = null, bodyWeight = 70, totalCalBurned = 0;
+const RING_CIRC = 628;
+const LB_KEY = 'burn_leaderboard';
+
+function fmt(s){ const m=Math.floor(s/60),ss=s%60; return `${m}:${ss.toString().padStart(2,'0')}`; }
+
+// ── LANDING ──────────────────────────────────────────────────
+function onNameInput() {
+  userName = document.getElementById('user-name-input').value.trim();
+  checkLandingReady();
+}
+
+function checkLandingReady() {
+  const hasName = userName.length > 0;
+  const hasMode = !!document.querySelector('.landing-card.selected');
+  const ready = hasName && hasMode;
+
+  const btn = document.getElementById('landing-cta');
+  const hint = document.getElementById('cta-hint');
+
+  btn.classList.toggle('ready', ready);
+
+  if (ready) {
+    btn.textContent = '운동 설정하기 →';
+    hint.textContent = '';
+    hint.classList.add('hidden');
+  } else if (!hasName) {
+    btn.textContent = '이름을 먼저 입력해 주세요';
+    hint.textContent = '이름을 입력하면 운동 기록이 순위에 등록돼요';
+    hint.classList.remove('hidden');
+  } else if (!hasMode) {
+    btn.textContent = '운동 모드를 선택해 주세요';
+    hint.textContent = '단체 운동 또는 개인 운동을 선택해 주세요';
+    hint.classList.remove('hidden');
+  }
+}
+
+function selectLandingMode(m) {
+  mode = m;
+  document.getElementById('lc-team').classList.toggle('selected', m==='team');
+  document.getElementById('lc-personal').classList.toggle('selected', m==='personal');
+  checkLandingReady();
+}
+
+function goToSetup() {
+  if (!document.getElementById('landing-cta').classList.contains('ready')) return;
+  window._particleStop && window._particleStop();
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('setup-page').classList.add('active');
+  const badge = document.getElementById('setup-mode-badge');
+  badge.textContent = mode === 'team' ? '🏋️ 단체 운동' : '🎯 개인 운동';
+  badge.className = 'setup-mode-badge ' + mode;
+  document.getElementById('team-strip').style.display = mode === 'team' ? 'flex' : 'none';
+  document.getElementById('personal-settings').classList.toggle('visible', mode === 'personal');
+  if (mode === 'team') { workSec = 300; restSec = 60; }
+  else { workSec = pWorkSec; restSec = pRestSec; }
+  updateTotalPreview();
+  document.getElementById('total-sets').textContent = totalSets;
+  document.getElementById('timer-display').textContent = fmt(workSec);
+  buildDots();
+  renderSports('all');
+}
+
+function goToLanding() {
+  resetTimer();
+  document.getElementById('setup-page').classList.remove('active');
+  document.getElementById('landing').style.display = '';
+  window._particleStart && window._particleStart();
+  renderLeaderboard();
+}
+
+// ── LEADERBOARD ──────────────────────────────────────────────
+function getLeaderboard() {
+  try {
+    const raw = localStorage.getItem(LB_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) { return []; }
+}
+
+function saveToLeaderboard(name, mode, totalSeconds) {
+  if (!name) return;
+  const list = getLeaderboard();
+  list.push({ name, mode, seconds: totalSeconds, ts: Date.now() });
+  list.sort((a,b) => b.seconds - a.seconds);
+  try { localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 50))); } catch(e) {}
+}
+
+function clearLeaderboard() {
+  try { localStorage.removeItem(LB_KEY); } catch(e) {}
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const list = getLeaderboard();
+  const el = document.getElementById('lb-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="lb-empty">아직 기록이 없어요.<br>운동을 완료하면 순위에 등록돼요!</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0, 10).map((item, i) => {
+    const mins = Math.floor(item.seconds / 60);
+    const secs = item.seconds % 60;
+    const timeStr = mins > 0 ? `${mins}분${secs > 0 ? ' '+secs+'초' : ''}` : `${secs}초`;
+    const isMe = item.name === userName;
+    return `<div class="lb-row${isMe ? ' me' : ''}">
+      <div class="lb-rank">${i+1}</div>
+      <div class="lb-name">${escapeHtml(item.name)}</div>
+      <div class="lb-mode-tag ${item.mode}">${item.mode==='team'?'단체':'개인'}</div>
+      <div class="lb-time">${timeStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── SPORT ────────────────────────────────────────────────────
+function renderSports(cat) {
+  const grid = document.getElementById('sport-grid');
+  grid.innerHTML = '';
+  const list = cat === 'all' ? SPORTS : SPORTS.filter(s => s.cat === cat);
+  list.forEach(s => {
+    const rate = +(s.met * bodyWeight / 60).toFixed(1);
+    const card = document.createElement('div');
+    card.className = 'sport-card' + (selectedSport && selectedSport.id === s.id ? ' active' : '');
+    card.innerHTML = `<div class="sport-emoji">${s.emoji}</div><div class="sport-name">${s.name}</div><div class="sport-kcal">${rate} kcal/분</div>`;
+    card.onclick = () => selectSport(s, card);
+    grid.appendChild(card);
+  });
+}
+
+function filterCat(cat, btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSports(cat);
+}
+
+function selectSport(s, card) {
+  selectedSport = s;
+  document.querySelectorAll('.sport-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  document.getElementById('selected-sport-name').textContent = `— ${s.emoji} ${s.name}`;
+  document.getElementById('ring-sport-name').textContent = `${s.emoji} ${s.name}`;
+  updateCalorieUI(); updateCalEst();
+}
+
+function onWeightChange() {
+  bodyWeight = parseInt(document.getElementById('body-weight').value) || 70;
+  renderSports(document.querySelector('.cat-btn.active').dataset.cat);
+  updateCalorieUI(); updateCalEst();
+}
+
+// ── CALORIE ──────────────────────────────────────────────────
+function calPerSec(sport){ return sport ? (sport.met * bodyWeight) / 3600 : 0; }
+function updateCalorieUI() {
+  if (!selectedSport) return;
+  document.getElementById('cal-live-val').textContent = Math.round(totalCalBurned);
+  const goal = calPerSec(selectedSport) * workSec * totalSets;
+  document.getElementById('cal-goal-label').textContent = `예상 ${Math.round(goal)} kcal`;
+  const pct = goal > 0 ? Math.min(100, (totalCalBurned / goal) * 100) : 0;
+  document.getElementById('cal-bar-fg').style.width = pct + '%';
+}
+function updateCalEst() {
+  if (!selectedSport) return;
+  const goal = calPerSec(selectedSport) * workSec * totalSets;
+  document.getElementById('cal-goal-label').textContent = `예상 ${Math.round(goal)} kcal`;
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────
+function adjTime(type, delta) {
+  if (type === 'work') { pWorkSec = Math.max(10, Math.min(3600, pWorkSec+delta)); document.getElementById('work-val').textContent = fmt(pWorkSec); if(mode==='personal') workSec=pWorkSec; }
+  else { pRestSec = Math.max(0, Math.min(600, pRestSec+delta)); document.getElementById('rest-val').textContent = fmt(pRestSec); if(mode==='personal') restSec=pRestSec; }
+  updateTotalPreview(); updateCalEst(); resetTimer();
+}
+function adjSets(delta) {
+  totalSets = Math.max(1, Math.min(20, totalSets+delta));
+  document.getElementById('team-sets-val').textContent = totalSets;
+  document.getElementById('personal-sets-val').textContent = totalSets;
+  document.getElementById('total-sets').textContent = totalSets;
+  updateTotalPreview(); buildDots(); updateCalEst(); resetTimer();
+}
+function updateTotalPreview() {
+  document.getElementById('total-time-preview').textContent = Math.round(((workSec+restSec)*totalSets-restSec)/60) + '분';
+}
+
+// ── DOTS ─────────────────────────────────────────────────────
+function buildDots() {
+  const c = document.getElementById('sets-progress'); c.innerHTML = '';
+  for(let i=0;i<totalSets;i++){ const d=document.createElement('div'); d.className='set-dot'+(i===0?' current':''); d.id=`dot-${i}`; c.appendChild(d); }
+}
+function updateDots() {
+  for(let i=0;i<totalSets;i++){ const d=document.getElementById(`dot-${i}`); if(!d)continue; d.className='set-dot'+(i<curSet-1?' done':i===curSet-1?' current':''); }
+}
+
+function setRing(ratio, isRest) {
+  const fg = document.getElementById('ring-fg');
+  fg.style.strokeDashoffset = RING_CIRC*(1-ratio);
+  fg.style.stroke = isRest ? 'var(--rest)' : 'var(--accent)';
+}
+
+// ── TIMER ────────────────────────────────────────────────────
+function startPhase(p) {
+  phase = p; remaining = p==='work' ? workSec : restSec;
+  const lbl=document.getElementById('phase-label'), disp=document.getElementById('timer-display'), sub=document.getElementById('timer-sub');
+  lbl.className='phase-label '+p; lbl.textContent=p==='work'?'🔥 운동 중':'💤 휴식';
+  disp.className='timer-display '+p;
+  sub.textContent=p==='work'?`세트 ${curSet} / ${totalSets}`:'다음 세트 준비';
+  document.getElementById('btn-play').className='btn-main running'+(p==='rest'?' rest-mode':'');
+  document.getElementById('idle-msg').style.display='none';
+
+  // 세트 종료 / 운동 종료 버튼 처리
+  const btnEnd = document.getElementById('btn-end-set');
+  const btnEndLabel = document.getElementById('btn-end-set-label');
+  btnEnd.style.display = 'block';
+  if (p === 'work') {
+    btnEndLabel.textContent = '세트 종료';
+    btnEnd.classList.remove('finish-mode');
+  } else {
+    btnEndLabel.textContent = '운동 종료';
+    btnEnd.classList.add('finish-mode');
+  }
+
+  updateDots();
+}
+
+function tick() {
+  if(remaining>0){
+    remaining--; elapsed++;
+    if(phase==='work'){ workElapsed++; if(selectedSport){ totalCalBurned+=calPerSec(selectedSport); updateCalorieUI(); } }
+    setRing(remaining/(phase==='work'?workSec:restSec), phase==='rest');
+    document.getElementById('timer-display').textContent=fmt(remaining);
+    document.getElementById('elapsed-display').textContent=fmt(elapsed);
+  } else {
+    if(phase==='work'){ if(curSet>=totalSets){ finishWorkout(); return; } startPhase('rest'); }
+    else { curSet++; document.getElementById('cur-set').textContent=curSet; startPhase('work'); }
+  }
+}
+
+function enterFullscreen(){ document.body.classList.add('timer-fullscreen'); window.scrollTo(0,0); }
+function exitFullscreen(){ document.body.classList.remove('timer-fullscreen'); }
+
+function togglePlay() {
+  if(phase==='idle'){
+    running=true; curSet=1; elapsed=0; workElapsed=0; totalCalBurned=0;
+    document.getElementById('cur-set').textContent=1;
+    startPhase('work'); interval=setInterval(tick,1000);
+    document.getElementById('btn-play').textContent='⏸';
+    enterFullscreen();
+  } else if(running){
+    clearInterval(interval); running=false;
+    document.getElementById('btn-play').textContent='▶';
+    document.getElementById('btn-play').classList.remove('running');
+  } else {
+    running=true; interval=setInterval(tick,1000);
+    document.getElementById('btn-play').textContent='⏸';
+    document.getElementById('btn-play').classList.add('running');
+  }
+}
+
+function endSetEarly() {
+  if (phase === 'work') {
+    // 현재 세트까지만 기록 → 휴식으로 전환
+    // 마지막 세트였으면 바로 종료
+    if (curSet >= totalSets) {
+      finishWorkout();
+    } else {
+      startPhase('rest');
+    }
+  } else if (phase === 'rest') {
+    // 휴식 중 종료 → 지금까지 기록으로 바로 완료
+    finishWorkout();
+  }
+}
+
+function skipPhase(){ if(phase==='idle')return; remaining=0; }
+
+function resetTimer() {
+  clearInterval(interval); running=false; phase='idle'; exitFullscreen();
+  curSet=1; elapsed=0; workElapsed=0; totalCalBurned=0; remaining=workSec;
+  document.getElementById('phase-label').className='phase-label idle';
+  document.getElementById('phase-label').textContent='준비';
+  document.getElementById('timer-display').className='timer-display idle';
+  document.getElementById('timer-display').textContent=fmt(workSec);
+  document.getElementById('timer-sub').textContent=selectedSport?`${selectedSport.emoji} ${selectedSport.name} 준비됨`:'종목을 선택하고 시작하세요';
+  document.getElementById('btn-play').textContent='▶';
+  document.getElementById('btn-play').className='btn-main';
+  document.getElementById('elapsed-display').textContent='0:00';
+  document.getElementById('cur-set').textContent=1;
+  document.getElementById('idle-msg').style.display='block';
+  document.getElementById('btn-end-set').style.display='none';
+  document.getElementById('btn-end-set').classList.remove('finish-mode');
+  setRing(1,false); buildDots();
+  if(selectedSport) updateCalorieUI();
+}
+
+function finishWorkout() {
+  clearInterval(interval); running=false; phase='idle';
+  const completedSets = curSet;
+  const totalWorkMin=(workSec*completedSets)/60;
+  const totalMin=Math.round((workSec+restSec)*completedSets/60);
+  document.getElementById('result-sets').textContent=completedSets;
+  document.getElementById('result-time').textContent=totalMin+'분';
+  document.getElementById('result-kcal').textContent=Math.round(totalCalBurned)+' kcal';
+  generateNutrientReport(totalWorkMin, totalCalBurned);
+  saveToLeaderboard(userName, mode, workSec * completedSets);
+  const overlay=document.getElementById('popup-overlay');
+  overlay.style.display='flex';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>overlay.classList.add('show')));
+}
+
+function restartAll() {
+  const overlay=document.getElementById('popup-overlay');
+  overlay.classList.remove('show');
+  setTimeout(()=>{ overlay.style.display='none'; },300);
+  exitFullscreen(); resetTimer();
+}
+
+// ── NUTRIENT REPORT ──────────────────────────────────────────
+function generateNutrientReport(workMinutes, kcal) {
+  const sport=selectedSport;
+  const isMartial=sport&&sport.cat==='martial';
+  const isStrength=sport&&sport.cat==='strength';
+  const isCardio=sport&&sport.cat==='cardio';
+  const intensity=sport?sport.met:8;
+  const protein=Math.round(bodyWeight*(isStrength?0.5:isMartial?0.45:0.3));
+  const carb=Math.round((kcal*(isCardio?0.6:isMartial?0.55:0.5))/4);
+  const sodium=Math.round(workMinutes*(intensity>10?30:20));
+  const potassium=Math.round(workMinutes*15);
+  const waterMl=Math.round(bodyWeight*workMinutes*(intensity>10?0.22:0.17));
+  const waterL=(waterMl/1000).toFixed(1);
+  const nutrients=[
+    {type:'protein',icon:'🥩',name:'단백질',amount:protein,unit:'g',barPct:Math.min(100,protein/(bodyWeight*0.6)*100),reason:isMartial?'근육 손상 회복 및 격투 퍼포먼스 유지':isStrength?'근육 합성을 위한 필수 아미노산 공급':'근육 유지 및 회복'},
+    {type:'carb',icon:'🍚',name:'탄수화물',amount:carb,unit:'g',barPct:Math.min(100,carb/100*100),reason:'소모된 글리코겐 빠른 재충전'},
+    {type:'electrolyte',icon:'⚡',name:'전해질',amount:sodium,unit:'mg 나트륨',subAmount:potassium,subUnit:'mg 칼륨',barPct:Math.min(100,workMinutes/60*100),reason:'땀으로 손실된 미네랄 보충'},
+    {type:'vitamin',icon:'🍊',name:'비타민 C',amount:Math.round(200+intensity*10),unit:'mg',barPct:Math.min(100,(200+intensity*10)/500*100),reason:'산화 스트레스 감소 면역 기능 지원'},
+  ];
+  const grid=document.getElementById('nutrient-grid');
+  grid.innerHTML='';
+  nutrients.forEach(n=>{
+    grid.innerHTML+=`<div class="nutrient-card ${n.type}"><div class="nutrient-card-icon">${n.icon}</div><div class="nutrient-card-name">${n.name}</div><div class="nutrient-card-amount">${n.amount}</div><div class="nutrient-card-unit">${n.unit}${n.subAmount?` / ${n.subAmount} ${n.subUnit}`:''}</div><div class="nutrient-card-bar"><div class="nutrient-card-bar-fg" style="width:${n.barPct}%"></div></div><div class="nutrient-card-reason">${n.reason}</div></div>`;
+  });
+  const foodMap={martial:['🥚 삶은 달걀','🍌 바나나','🥛 초코우유','🥜 아몬드','🍗 닭가슴살','🥤 이온음료'],strength:['🍗 닭가슴살','🥚 삶은 달걀','🍚 흰쌀밥','🥛 단백질쉐이크','🥜 아몬드','🐟 참치캔'],cardio:['🍌 바나나','🍚 흰쌀밥','🥤 이온음료','🍯 꿀','🥛 저지방우유','🍎 사과'],default:['🍌 바나나','🥚 달걀','🥛 우유','🍚 밥','🥤 이온음료','🥜 견과류']};
+  const foods=sport?(foodMap[sport.cat]||foodMap.default):foodMap.default;
+  document.getElementById('nutrient-foods').innerHTML=`<div class="foods-title">🍽 추천 식품</div><div class="food-tags">${foods.map(f=>`<span class="food-tag">${f}</span>`).join('')}</div>`;
+  document.getElementById('water-amount').textContent=waterL+'L';
+  document.getElementById('water-bar-fg').style.width=Math.min(100,(waterMl/1000)*50)+'%';
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+renderLeaderboard();
+
+</script>
+</body>
+</html>
